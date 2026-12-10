@@ -24,6 +24,7 @@ import { LogItem } from '~/logManager/types';
 import Item from './preview-trg-item.vue'
 // @ts-ignore
 import VirtualList from 'vue3-virtual-scroll-list';
+import { scrollVirtualListToBottom } from '~/utils/virtualList';
 
 const props = defineProps<{
   isShow: boolean,
@@ -50,7 +51,7 @@ const copyText = () => {
 
 const list = ref<any>(null)
 const scrollToBottom = () => {
-  nextTick(() => list.value?.scrollToBottom?.())
+  nextTick(() => scrollVirtualListToBottom(list.value))
 }
 defineExpose({ copyText, scrollToBottom })
 </script>

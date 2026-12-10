@@ -3,6 +3,7 @@
 import { computed, nextTick, ref } from 'vue';
 // @ts-ignore
 import VirtualList from 'vue3-virtual-scroll-list';
+import { scrollVirtualListToBottom } from '~/utils/virtualList';
 import { LogItem } from '~/logManager/types';
 import ChatItem from './ChatItem.vue';
 
@@ -15,7 +16,7 @@ const extra = computed(() => ({ items: props.previewItems }));
 
 const list = ref<any>(null);
 const scrollToBottom = () => {
-  nextTick(() => list.value?.scrollToBottom?.());
+  nextTick(() => scrollVirtualListToBottom(list.value));
 };
 defineExpose({ scrollToBottom });
 </script>

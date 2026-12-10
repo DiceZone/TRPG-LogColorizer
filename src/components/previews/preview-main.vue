@@ -31,6 +31,7 @@ import { useStore } from '~/store';
 import { LogItem, packNameId } from '~/logManager/types';
 // @ts-ignore
 import VirtualList from 'vue3-virtual-scroll-list';
+import { scrollVirtualListToBottom } from '~/utils/virtualList';
 import Item from './preview-main-item.vue'
 
 const preview = ref(null)
@@ -49,7 +50,7 @@ onMounted(() => {
 // 实时日志有新消息时由外面调用，滚到最新一条。
 const list = ref<any>(null)
 const scrollToBottom = () => {
-  nextTick(() => list.value?.scrollToBottom?.())
+  nextTick(() => scrollVirtualListToBottom(list.value))
 }
 defineExpose({ scrollToBottom })
 </script>

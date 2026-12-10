@@ -22,6 +22,7 @@ import { useStore } from '~/store';
 import { LogItem, packNameId } from '~/logManager/types';
 // @ts-ignore
 import VirtualList from 'vue3-virtual-scroll-list';
+import { scrollVirtualListToBottom } from '~/utils/virtualList';
 import Item from './preview-bbs-pineapple-item.vue';
 import { escapeHTML, msgAtFormat, msgCommandFormat, msgImageFormat, msgIMUseridFormat, msgOffTopicFormat } from '~/utils';
 
@@ -135,7 +136,7 @@ const copyText = () => formattedItems.value.map((item) => item.text).join('\n');
 
 const list = ref<any>(null);
 const scrollToBottom = () => {
-  nextTick(() => list.value?.scrollToBottom?.());
+  nextTick(() => scrollVirtualListToBottom(list.value));
 };
 defineExpose({ copyText, scrollToBottom });
 </script>
