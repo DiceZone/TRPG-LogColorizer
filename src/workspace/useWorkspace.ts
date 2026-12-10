@@ -2,7 +2,7 @@
 // 界面的各个区块（角色、编辑器、导出……）都从这里取状态与操作，自己只管显示。
 // 须在 Naive UI 的 message / modal / notification 容器之内的组件 setup 里创建一次，再经 provide 下发。
 import {
-  computed, h, inject, InjectionKey, nextTick, provide, reactive, ref, render, toRaw, watch,
+  computed, h, inject, InjectionKey, nextTick, provide, reactive, ref, render, shallowRef, toRaw, watch,
 } from 'vue';
 import { NButton, NText, useMessage, useModal, useNotification } from 'naive-ui';
 import { ViewUpdate } from '@codemirror/view';
@@ -61,7 +61,9 @@ function createWorkspace() {
   /** 当前是内置演示日志（地址里没有 key）。演示加载完后展开角色列表；正常日志不展开。 */
   const isSample = ref(false);
   const view = ref<ViewMode>('edit');
-  const previewItems = ref<LogItem[]>([]);
+  // 浅层：七万多条消息若都包成深层响应式对象，光是交给虚拟列表就要好几百毫秒。
+  // 消息改动一律换新对象、整份重新赋值（showPreview），不靠就地修改触发更新。
+  const previewItems = shallowRef<LogItem[]>([]);
   const colors = ref<string[]>(randomColor({ count: 16 }));
 
   // ─── 浏览器兼容性提示 ─────────────────────────────────────
@@ -145,7 +147,7 @@ function createWorkspace() {
     if (finalPc) {
       for (const pc of store.pcList) if (links[packNameId(pc)] === final) pc.color = finalPc.color;
     }
-    showPreview();
+    refreshPreview();
   };
 
   const unlinkPc = (source: CharItem) => {
@@ -154,7 +156,7 @@ function createWorkspace() {
     store.pcLinks = links;
     const own = store.pcNameColorMap.get(source.name);
     if (own) source.color = own;
-    showPreview();
+    refreshPreview();
   };
 
   /**
@@ -347,7 +349,9 @@ function createWorkspace() {
 
   // ─── 编辑器 ───────────────────────────────────────────────
 
-  const setText = (text: string) => {
+  const setText = (raw: string) => {
+    // 编辑器把 \r\n 当成一个换行存成 \n；内部的文字若还带 \r，两边的下标就对不上，之后每次编辑都错位。
+    const text = raw.replace(/\r\n?/g, '\n');
     store.pcList.length = 0;
     logMan.lastText = '';
     logMan.syncChange(text, [0, store.editor.state.doc.length], [0, text.length]);
@@ -370,8 +374,9 @@ function createWorkspace() {
     if (!v.viewportChanged && (v as any).flags === 0) return;
 
     const ranges = (v as any).changedRanges;
+    // 整份文本只取一次：长日志的 doc.toString() 是几 MB 的字符串。
+    const payloadText = v.state.doc.toString();
     for (let i = ranges.length - 1; i >= 0; i--) {
-      const payloadText = store.editor.state.doc.toString();
       const r1 = [ranges[i].fromA, ranges[i].toA];
       const r2 = [ranges[i].fromB, ranges[i].toB];
       if (r1[0] === 0 && r1[1] === logMan.lastText.length) {
@@ -470,22 +475,33 @@ function createWorkspace() {
     const tmp: LogItem[] = [];
     originals = new WeakMap();
     let index = 0;
+    // 隐藏与关联只看「名字-账号」：同一个角色的几千条发言只查一次，不必每条都穿过 store 的响应式代理。
+    const options = toRaw(store.exportOptions);
+    const pcList = toRaw(store.pcList);
+    const links = toRaw(store.pcLinks);
+    const perId = new Map<string, { hidden: boolean; linked: CharItem | null }>();
     for (const i of logMan.curItems) {
       if (i.isRaw) continue;
-      if (store.isHiddenLogItem(i)) continue;
+      const id = packNameId(i);
+      let who = perId.get(id);
+      if (!who) {
+        const pc = store.resolvePc(i);
+        who = { hidden: store.isHiddenLogItem({ ...i, role: undefined } as LogItem), linked: pc && links[id] ? toRaw(pc) : null };
+        perId.set(id, who);
+      }
+      if (who.hidden || i.role === '隐藏') continue;
 
-      let msg = msgImageFormat(i.message, store.exportOptions);
-      msg = msgAtFormat(msg, store.pcList);
-      msg = msgOffTopicFormat(msg, store.exportOptions, i.isDice);
-      msg = msgCommandFormat(msg, store.exportOptions);
-      msg = msgIMUseridFormat(msg, store.exportOptions, i.isDice);
-      msg = msgOffTopicFormat(msg, store.exportOptions, i.isDice); // 再过滤一次
+      let msg = msgImageFormat(i.message, options);
+      msg = msgAtFormat(msg, pcList);
+      msg = msgOffTopicFormat(msg, options, i.isDice);
+      msg = msgCommandFormat(msg, options);
+      msg = msgIMUseridFormat(msg, options, i.isDice);
+      msg = msgOffTopicFormat(msg, options, i.isDice); // 再过滤一次
       if (msg.trim() === '') continue;
 
       i.index = index;
       // 关联到别的角色的账号：换成那个角色的名字与账号显示，颜色、头像、导出都跟着走。
-      const pc = store.resolvePc(i);
-      const linked = pc && store.pcLinks[packNameId(i)] ? pc : null;
+      const linked = who.linked;
       let shown: LogItem = linked ? { ...i, nickname: linked.name, IMUserId: linked.IMUserId } : i;
       // 公式过滤：消息里的公式换成纯文字，聊天、预览与导出都用这一份。
       if (store.exportOptions.mathHide) {
@@ -506,10 +522,16 @@ function createWorkspace() {
     if (mode !== 'edit') showPreview();
   };
 
-  watch(() => store.exportOptions.offTopicHide, showPreview);
-  watch(() => store.exportOptions.mathHide, showPreview);
-  watch(() => store.pcList.map((pc) => `${pc.IMUserId}-${pc.role}-${pc.name}`), () => showPreview(), { deep: false });
-  watch(() => store.pcLinks, () => showPreview());
+  // 编辑视图里看不到预览：不算，切过去时（setView）总会重算。长日志重算一次要好几百毫秒，
+  // 导入、改角色、关联时都会触发，在编辑视图里白算只会让页面卡住。
+  const refreshPreview = () => {
+    if (view.value !== 'edit') showPreview();
+  };
+
+  watch(() => store.exportOptions.offTopicHide, refreshPreview);
+  watch(() => store.exportOptions.mathHide, refreshPreview);
+  watch(() => store.pcList.map((pc) => `${pc.IMUserId}-${pc.role}-${pc.name}`), refreshPreview, { deep: false });
+  watch(() => store.pcLinks, refreshPreview);
 
   // ─── 导出 ─────────────────────────────────────────────────
 

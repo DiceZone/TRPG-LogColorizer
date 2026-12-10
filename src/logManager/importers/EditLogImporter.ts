@@ -1,7 +1,7 @@
 import { useStore } from "~/store";
 import { CharItem, LogItem, packNameId } from "../types";
 import { LogImporter, TextInfo } from "./_logImpoter";
-import { reEditLogTest, unwrapName } from "../editLogHeader";
+import { reEditLogTest, splitBareId, unwrapName } from "../editLogHeader";
 
 // 名字这一组有两种形态：
 //
@@ -57,11 +57,12 @@ export class EditLogImporter extends LogImporter {
         }
 
         const item = {} as LogItem;
-        item.nickname = unwrapName(m[1]);
+        const [name, idGroup] = splitBareId(unwrapName(m[1]), m[2]);
+        item.nickname = name;
         [item.time, item.timeText] = this.parseTime((m[5] || '') + m[6]);
         item.message = '';
-        if (m[2]) {
-          item.IMUserId = m[2].slice(1, -1);
+        if (idGroup) {
+          item.IMUserId = idGroup.slice(1, -1);
         } else {
           // console.log('???', item, m);
           item.IMUserId = this.getAutoIMUserId(store.pcList.length, item.nickname);

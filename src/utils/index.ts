@@ -143,6 +143,12 @@ export function msgIMUseridFormat(msg: string, options: any, isDice = false) {
 // discord的回复是 <@8181007086111111>
 // kook的回复是 (met)176031111(met)
 export function msgAtFormat(msg: string, pcList: any) {
+  // 绝大多数消息里没有任何 @。先看一眼再动手：否则每条消息都要把角色列表过一遍、
+  // 每个角色再新建两个正则，七万多条的日志光这一步就要一秒多。
+  const hasQQ = msg.includes('[CQ:at,');
+  const hasOther = msg.includes('&lt;@') || msg.includes('(met)');
+  if (!hasQQ && !hasOther) return msg;
+
   // qq的回复会给出两个连续的相同CQ码，如[CQ:at,qq=123456] [CQ:at,qq=123456]，预先处理只保留一个
   let qqReplyPattern = /((\[CQ:at,[^\]]*qq=([0-9]+)[^\]]*\])) \[CQ:at,[^\]]*qq=\3[^\]]*\]/g;
   if (msg.match(qqReplyPattern)) {
@@ -190,6 +196,7 @@ export function msgAtFormat(msg: string, pcList: any) {
     return '@未知用户';
   });
 
+  if (!hasOther) return msg;
   for (let i of pcList) {
     // discord的回复是 <@8181007086111111>
     let discordAtPattern = new RegExp(`&lt;@${i.IMUserId}&gt;`, "g");

@@ -5,7 +5,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, markRaw } from 'vue';
 import { DecorationSet } from "@codemirror/view"
 import {
   ViewPlugin,
@@ -248,10 +248,12 @@ const createEditor = (editorContainer: any, doc: any) => {
     extensions: getExts(),
   });
 
-  store.editor = new EditorView({
+  // markRaw：放进 store 的编辑器若被包成响应式代理，读整份文本（doc.toString）时每一层都要过代理，
+  // 长日志每敲一个字就要几十毫秒。
+  store.editor = markRaw(new EditorView({
     state: startState,
     parent: editorContainer,
-  });
+  }));
 
 }
 

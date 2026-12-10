@@ -98,6 +98,11 @@ const onFile = (event: Event) => {
   if (file) ws.importFile(file);
 };
 
+// 只有正在看的那个视图拿到消息列表，其余给空列表：五个视图一起挂着，长日志一变就要一起重算、
+// 一起建虚拟列表，切一次页要卡一秒多。
+const NO_ITEMS: never[] = [];
+const itemsFor = (mode: ViewMode) => (ws.view.value === mode ? ws.previewItems.value : NO_ITEMS);
+
 const previewMain = ref<InstanceType<typeof PreviewMain> | null>(null);
 const chatView = ref<InstanceType<typeof ChatView> | null>(null);
 const previewBbs = ref<InstanceType<typeof PreviewBbs> | null>(null);
@@ -214,7 +219,7 @@ onMounted(() => {
         <ToggleButton v-if="ws.view.value === 'trg'" v-model="store.trgIsAddVoiceMark" :label="theme.t('editor.trg.voice')" />
         <ToggleButton v-model="ws.live.follow" :label="theme.t('editor.autoScroll')" :title="theme.t('editor.autoScrollHint')" />
       </div>
-      <input ref="fileInput" type="file" accept=".txt,.log,.json,text/plain,application/json" hidden @change="onFile" />
+      <input ref="fileInput" type="file" accept=".txt,.log,.trpglog,.json,text/plain,application/json" hidden @change="onFile" />
     </div>
 
     <div ref="logArea" class="lc-log-area" :style="logStyle" :aria-busy="ws.loading.value">
@@ -223,11 +228,11 @@ onMounted(() => {
       </div>
 
       <div v-show="ws.view.value !== 'edit'" class="lc-preview-wrap">
-        <PreviewMain ref="previewMain" :is-show="ws.view.value === 'preview'" :preview-items="ws.previewItems.value" />
-        <ChatView ref="chatView" :is-show="ws.view.value === 'chat'" :preview-items="ws.previewItems.value" />
-        <PreviewBbs ref="previewBbs" :is-show="ws.view.value === 'bbs'" :preview-items="ws.previewItems.value" />
-        <PreviewBbsPineapple ref="previewPineapple" :is-show="ws.view.value === 'bbspineapple'" :preview-items="ws.previewItems.value" />
-        <PreviewTrg ref="previewTrg" :is-show="ws.view.value === 'trg'" :preview-items="ws.previewItems.value" />
+        <PreviewMain ref="previewMain" :is-show="ws.view.value === 'preview'" :preview-items="itemsFor('preview')" />
+        <ChatView ref="chatView" :is-show="ws.view.value === 'chat'" :preview-items="itemsFor('chat')" />
+        <PreviewBbs ref="previewBbs" :is-show="ws.view.value === 'bbs'" :preview-items="itemsFor('bbs')" />
+        <PreviewBbsPineapple ref="previewPineapple" :is-show="ws.view.value === 'bbspineapple'" :preview-items="itemsFor('bbspineapple')" />
+        <PreviewTrg ref="previewTrg" :is-show="ws.view.value === 'trg'" :preview-items="itemsFor('trg')" />
       </div>
 
       <button class="lc-jump" type="button" :title="theme.t('editor.jumpLatest')" :aria-label="theme.t('editor.jumpLatest')"

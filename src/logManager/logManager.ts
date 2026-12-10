@@ -72,7 +72,8 @@ export class LogManager {
       const importer = _importer as LogImporter;
       if (importer.check(text)) {
         const ret = importer.parse(text);
-        console.log(`初步识别log为 ${importer.name} 格式，解析为:`, ret)
+        // 只打印摘要：把整份结果交给控制台，控制台会一直抓着几万条消息不放。
+        if (ret.items.length > 50) console.log(`初步识别log为 ${importer.name} 格式，${ret.items.length} 条`)
         if (genFakeHeadItem) {
           const item = {} as LogItem;
           item.isRaw = true;
@@ -109,7 +110,6 @@ export class LogManager {
     }
     if (this.working) return;
     this.working = true;
-    console.log('syncChange')
 
     if (!this.lastText) {
       const info = this.parse(curText, true);
@@ -146,7 +146,6 @@ export class LogManager {
         }
       }
       // console.log("H", this.lastIndexInfoList, r1, influence)
-      console.log("TEST", this.lastIndexInfoList, r1, r2, influence);
 
       // 省事起见，不做精细控制，直接重建被影响的部分
       const replacePart = curText.slice(...r2)
@@ -165,7 +164,6 @@ export class LogManager {
         const right = this.lastIndexInfoList.slice(riIndex+1, this.lastIndexInfoList.length);
 
         const rInfo = this.parse(changedText, influence[0] === this.lastIndexInfoList[0]);
-        console.log('changedText', [changedText], rInfo);
         const offset = r2[1] - r2[0] - (r1[1] - r1[0]);
   
         if (rInfo) {
