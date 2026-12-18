@@ -18,7 +18,7 @@ export function supportsNode(version, minimum) {
 /** 各条版本线的最低版本。.node-version 里的版本也算一条。 */
 export function minimums() {
   const pinned = readFileSync(new URL('../.node-version', import.meta.url), 'utf8').trim();
-  return [...new Set([pinned, '24.18.0', '26.12.1'])];
+  return [...new Set([pinned, '24.18.0', '26.15.1'])];
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
