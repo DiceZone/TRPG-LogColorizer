@@ -48,7 +48,8 @@ export function renderRich(raw: string, renderCode: (code: string) => string): s
     return `${index}`;
   };
 
-  let text = raw.replace(CODE, (code) => hold(renderCode(code)));
+  // 占位符用的两个私有区字符不能由消息自己带进来，否则能把标记的结果塞进链接的属性里。
+  let text = raw.replace(/[]/g, '').replace(CODE, (code) => hold(renderCode(code)));
   // 引用只到换行为止：Markdown 会把引用下一行的普通文字也接进引用里（延续行），
   // 聊天消息里一行就是一行，所以在引用与紧跟的普通行之间断开。
   text = text.replace(/^(>[^\n]*)\n(?=[^>\n])/gm, '$1\n\n');

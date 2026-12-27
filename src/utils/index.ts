@@ -1,7 +1,6 @@
 import { stripQQOfficialFaces } from './qqOfficialFace';
-import { cqImageHtml, logImageHtml } from './cqImage';
+import { cqImageHtml, decodeEntities, escapeMarkup, logImageHtml } from './cqImage';
 
-export * from './types';
 export * from './rkey';
 // export * from './helpers';
 
@@ -34,13 +33,11 @@ export function getCanvasFontSize(el = document.body) {
   return `${fontWeight} ${fontSize} ${fontFamily}`;
 }
 
-// 把日志里的图片地址写进 <img src>。传进来的文字只转义过 < > &（见 escapeHTML），
-// 引号还是原样；不处理的话，地址里的引号会提前结束 src 属性，后面的内容就成了新的属性
-// （例如 onerror），任何人上传的日志都能借此在本页执行脚本。
+// 把日志里的图片地址写进 <img src>。传进来的文字只转义过 < > &（见 escapeHTML），引号还是原样；
+// 不处理的话，地址里的引号会提前结束 src 属性，后面的内容就成了新的属性（例如 onerror），
+// 任何人上传的日志都能借此在本页执行脚本。
 function imageTag(src: string): string {
-  const attribute = src.replaceAll('"', '&quot;').replaceAll("'", '&#39;')
-    .replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-  return logImageHtml(attribute);
+  return logImageHtml(escapeMarkup(decodeEntities(src).replace(/[\t\r\n]+/g, '')));
 }
 
 export function msgImageFormat(msg: string, options: any, htmlText = false) {
@@ -142,7 +139,9 @@ export function msgIMUseridFormat(msg: string, options: any, isDice = false) {
 // QQ的回复是CQ码 [CQ:at,qq=12345678]
 // discord的回复是 <@8181007086111111>
 // kook的回复是 (met)176031111(met)
-export function msgAtFormat(msg: string, pcList: any) {
+//
+// html：msg 是否为转义过、要放进 v-html 的内容。纯文字传 false。
+export function msgAtFormat(msg: string, pcList: any, html = true) {
   // 绝大多数消息里没有任何 @。先看一眼再动手：否则每条消息都要把角色列表过一遍、
   // 每个角色再新建两个正则，七万多条的日志光这一步就要一秒多。
   const hasQQ = msg.includes('[CQ:at,');
@@ -165,11 +164,9 @@ export function msgAtFormat(msg: string, pcList: any) {
     }
   }
 
-  const decodeHTML = (text: string) => {
-    const div = document.createElement('div');
-    div.innerHTML = text;
-    return div.textContent || '';
-  };
+  // 名字来自日志，写进 HTML 之前要转义；name 参数在 HTML 里还多一层转义，先还原。
+  const put = (name: string) => (html ? escapeMarkup(name) : name);
+  const readName = (text: string) => decodeEntities(html ? decodeEntities(text) : text);
 
   // 兼容旧版与新版CQ码，支持附带name参数
   msg = msg.replace(/\[CQ:at,([^\]]+)\]/g, (_match, attrStr) => {
@@ -183,15 +180,15 @@ export function msgAtFormat(msg: string, pcList: any) {
     const qq = attrMap.get('qq') || '';
     const mappedName = pcMap.get(qq);
     if (mappedName) {
-      return `@${mappedName}`;
+      return `@${put(mappedName)}`;
     }
     const nameAttr = attrMap.get('name');
     if (nameAttr) {
-      const decoded = decodeHTML(nameAttr);
-      return decoded.startsWith('@') ? decoded : `@${decoded}`;
+      const decoded = readName(nameAttr);
+      return put(decoded.startsWith('@') ? decoded : `@${decoded}`);
     }
     if (qq) {
-      return `@${qq}`;
+      return `@${put(readName(qq))}`;
     }
     return '@未知用户';
   });
@@ -199,12 +196,10 @@ export function msgAtFormat(msg: string, pcList: any) {
   if (!hasOther) return msg;
   for (let i of pcList) {
     // discord的回复是 <@8181007086111111>
-    let discordAtPattern = new RegExp(`&lt;@${i.IMUserId}&gt;`, "g");
-    msg = msg.replace(discordAtPattern, `@${i.name}`);
+    msg = msg.replaceAll(`&lt;@${i.IMUserId}&gt;`, () => `@${put(String(i.name))}`);
 
     // kook的回复是 (met)17603111(met)
-    let kookAtPattern = new RegExp(`\\(met\\)${i.IMUserId}\\(met\\)`, "g");
-    msg = msg.replace(kookAtPattern, `@${i.name}`);
+    msg = msg.replaceAll(`(met)${i.IMUserId}(met)`, () => `@${put(String(i.name))}`);
   }
   return msg;
 }

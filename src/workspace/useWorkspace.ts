@@ -492,7 +492,7 @@ function createWorkspace() {
       if (who.hidden || i.role === '隐藏') continue;
 
       let msg = msgImageFormat(i.message, options);
-      msg = msgAtFormat(msg, pcList);
+      msg = msgAtFormat(msg, pcList, false);
       msg = msgOffTopicFormat(msg, options, i.isDice);
       msg = msgCommandFormat(msg, options);
       msg = msgIMUseridFormat(msg, options, i.isDice);

@@ -58,7 +58,7 @@ const nameReplace = (msg: string) => {
 const trgMessageSolve = (i: LogItem) => {
   if (store.isHiddenLogItem(i)) return '';
 
-  let msg = msgImageFormat(escapeHTML(i.message), store.exportOptions, true);
+  let msg = msgImageFormat(escapeHTML(i.message), { ...store.exportOptions, imageHide: true });
   msg = msgAtFormat(msg, store.pcList);
   msg = msgOffTopicFormat(msg, store.exportOptions, i.isDice);
   msg = msgCommandFormat(msg, store.exportOptions);
@@ -72,7 +72,7 @@ const trgMessageSolve = (i: LogItem) => {
   }
   msg = msg.trim().replaceAll('"', '').replaceAll('\\', '') // 移除反斜杠和双引号
   const prefix = store.trgIsAddVoiceMark ? '{*}' : ''
-  return msg.replaceAll('<br />', '\n').replaceAll('\n', prefix + '<br /><span class="lf">\n</span>' + extra + nicknameSolve(i))
+  return msg.replaceAll('<br />', '\n').replaceAll('\n', prefix + '<br /><span class="lf">\n</span>' + extra + escapeHTML(nicknameSolve(i)))
 }
 
 const readDiceNum = (expr: string, defaultVal = 100) => {

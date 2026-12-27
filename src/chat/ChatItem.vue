@@ -91,7 +91,7 @@ const richHtml = computed(() => {
   }
   if (options.facePrefixHide) raw = stripQQOfficialFaces(raw);
   raw = msgCommandFormat(raw, options);
-  raw = msgAtFormat(raw, store.pcList);
+  raw = msgAtFormat(raw, store.pcList, false);
   // Discord 与 KOOK 的 @ 要在转义之后才认得出来。
   return msgAtFormat(render(raw.trim(), renderCode), store.pcList);
 });

@@ -36,7 +36,7 @@ const escape = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
 
 test('标准 CQ 图片链接只解一层 CQ 转义，HTML 预览不破坏查询参数', () => {
   const code = '[CQ:image,file=https://example.test/img?a=1&amp;b=2&#44;3&#91;4&#93;]';
-  const src = 'https://example.test/img?a=1&amp;b=2,3[4]';
+  const src = 'https://example.test/img?a=1&amp;b=2,3&#91;4&#93;';
   assert.equal(msgImageFormat(escape(code), { imageHide: false }, true),
     `<img class="lc-log-img" style="max-width: 300px" src="${src}" alt="" data-src="${src}" />`);
   assert.equal(msgImageFormat(code, { imageHide: false }), code);

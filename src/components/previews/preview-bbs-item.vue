@@ -108,6 +108,6 @@ const bbsMessageSolve = (i: LogItem) => {
     return msg.trim().replaceAll('<br />', '\n').replaceAll('\n', '<br/><span class="lf">\n</span>' + (!store.exportOptions.timeHide ? `<span style='color:#aaa'>${toSpace(timeSolve(i))}</span>` : '&ensp;') + escapeHTML(nicknameSolve(i)))
     // return msg.trim().replaceAll('<br />', '\n').replaceAll('\n', '<br/><span class="lf">\n</span>' + (!store.exportOptions.timeHide ? `<span style='color:#aaa'>${toSpace('[color=#aaaaaa]' + timeSolve(i) + '[/color]')}</span>` : '') + '&ensp;'.repeat(`[color=${colorByName(i)}]`.length) + nicknameSolve(i))
   }
-  return msg.trim().replaceAll('<br />', '\n').replaceAll('\n', '[/color]<br/><span class="lf">\n</span>' + (!store.exportOptions.timeHide ? `<span style='color:#aaa'>[color=${getTimeColor()}]${timeSolve(i)}[/color]</span>` : '') + `[color=${colorByName(i)}] ` + escapeHTML(nicknameSolve(i)))
+  return msg.trim().replaceAll('<br />', '\n').replaceAll('\n', '[/color]<br/><span class="lf">\n</span>' + (!store.exportOptions.timeHide ? `<span style='color:#aaa'>[color=${getTimeColor()}]${escapeHTML(timeSolve(i))}[/color]</span>` : '') + `[color=${escapeHTML(colorByName(i) ?? '')}] ` + escapeHTML(nicknameSolve(i)))
 }
 </script>

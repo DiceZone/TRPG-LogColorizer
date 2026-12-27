@@ -29,7 +29,7 @@ function load(relative) {
   modules.set(relative, exports);
   return exports;
 }
-const { msgImageFormat } = load('src/utils/index.ts');
+const { msgAtFormat, msgCommandFormat, msgImageFormat, msgIMUseridFormat, msgOffTopicFormat } = load('src/utils/index.ts');
 
 // 预览组件里的 escapeHTML 用文本节点转义，只处理 < > &，引号原样留下。
 const escapeHTML = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -68,4 +68,51 @@ test('正常的图片码照常显示', () => {
   );
   assert.equal(render('[图:https://example.com/b.png]'),
     `<img class="lc-log-img" style="max-width: 300px" src="${b}" alt="" data-src="${b}" />`);
+});
+
+// 预览组件里的整条处理顺序：图片、@、场外、指令、残留标记。后面的步骤不能把前面生成的标签拆开。
+const people = [
+  { IMUserId: '10001', name: '希亚' },
+  { IMUserId: '10002', name: '<img src=x onerror="window.__xss=1">' },
+  { IMUserId: '10003', name: '" onerror="window.__xss=1" x="' },
+  { IMUserId: '10004', name: '[CQ:zz,q' },
+  { IMUserId: '1(', name: '括号' },
+];
+const preview = (message, options = {}) => {
+  let msg = msgImageFormat(escapeHTML(message), options, true);
+  msg = msgAtFormat(msg, people);
+  msg = msgOffTopicFormat(msg, options);
+  msg = msgCommandFormat(msg, options);
+  msg = msgIMUseridFormat(msg, options);
+  return msgOffTopicFormat(msg, options);
+};
+
+const pipelinePayloads = [
+  '[CQ:at,qq=1,name=<img src=x onerror="window.__xss=1">]',
+  '[CQ:at,qq=1,name=&lt;img src=x onerror=window.__xss=1&gt;]',
+  '[CQ:at,qq=10002]',
+  '<@10002> (met)10002(met)',
+  '[CQ:image,file=x,url=https://a/<@10003>]',
+  '[CQ:image,file=x,url=https://a/(met)10004(met)] ] " onerror="window.__xss=1" x="',
+  '[CQ:image,file=x,url=https://a/[CQ:at,qq=5,name=" onerror="window.__xss=1" x="]',
+  '[CQ:image,file=x,url=https://a/[CQ:zz,q] ] " onerror="window.__xss=1" x="',
+  '[CQ:image,file=https://a/&#91;CQ:zz&#44;q] ] " onerror="window.__xss=1" x="',
+  '[图:https://a/[mirai:zz:q] ] " onerror="window.__xss=1" x="',
+  '[CQ:image,file=x,url=https://a/\n(场外]\n" onerror="window.__xss=1" x="',
+];
+for (const payload of pipelinePayloads) {
+  test(`整条处理链不会产生别的标签或属性：${payload.slice(0, 48)}`, () => {
+    for (const options of [{}, { offTopicHide: true, commandHide: true, userIdHide: true }]) {
+      assertOnlySafeImages(preview(payload, options));
+    }
+  });
+}
+
+test('@ 显示为玩家名，名字里的符号按原样显示', () => {
+  assert.equal(preview('[CQ:at,qq=10001] 你好'), '@希亚 你好');
+  assert.equal(preview('[CQ:at,qq=1,name=A&#44;B&amp;C]'), '@A,B&amp;C');
+  assert.equal(preview('[CQ:at,qq=1,name=@希亚]'), '@希亚');
+  assert.equal(preview('<@10001> (met)10001(met) (met)1((met)'), '@希亚 @希亚 @括号');
+  // 纯文字的场合（例如交给 Markdown 之前）不转义。
+  assert.equal(msgAtFormat('[CQ:at,qq=1,name=A&amp;<B>]', people, false), '@A&<B>');
 });
