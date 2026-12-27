@@ -13,7 +13,6 @@ import { Extension } from "@codemirror/state";
 import * as twColors from 'tailwindcss/colors'
 import { reEditLogTest, unwrapName } from '~/logManager/editLogHeader'
 export const reNameLine = reEditLogTest
-export const reNameLine2 = new RegExp(reEditLogTest, 'gm')
 
 let nameReplace = (n: string) => {
   return n.replaceAll('.', '·').replaceAll(' ', '_').replaceAll(`/`, '_') //.replaceAll('(', '（').replaceAll(')', '）')
