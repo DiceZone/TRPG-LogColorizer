@@ -1,12 +1,10 @@
 # TRPG-LogColorizer
 
 跑团日志着色器：导入跑团日志，自动识别角色并染色，预览后导出为论坛代码、回声工坊脚本、Word 文档等。
-支持**实时日志**——骰娘跑团时一边记录一边上传，观众打开链接就能看到正在进行的团。
-外观由**主题包**决定，换皮不必改代码。
+支持**实时日志** 和**主题包** 。
 
 基于 [sealdice/story-painter](https://github.com/sealdice/story-painter) 及
-[DiceZone/Dice-Next-log-renderer](https://github.com/DiceZone/Dice-Next-log-renderer) 重写界面而来，
-日志解析、染色与导出的核心代码保持原样，方便继续合入上游的更新。
+[DiceZone/Dice-Next-log-renderer](https://github.com/DiceZone/Dice-Next-log-renderer) 重写界面而来。
 
 ## 功能
 
@@ -28,12 +26,14 @@
 
 ## 主题
 
-主题只含清单、样式与素材，不含脚本。部署者把主题目录放进站点，用环境变量 `LOG_THEME` 指定用哪一个；访客不能更换。
-做主题请看 [docs/THEME.md](docs/THEME.md)。
+主题只含清单、样式与素材，不含脚本。部署者把主题目录放进站点，用环境变量 `LOG_THEME` 指定用哪一个主题。
+制作主题请见 [docs/THEME.md](docs/THEME.md)。
 
 ## 部署
 
-构建产物是纯静态网站，放在任何静态托管上都能用。Docker 只是另一种选择，不是必需的。
+构建产物是纯静态网站，放在任何静态托管上都能用。
+
+Docker 只是另一种选择，不是必需的。
 
 ### 静态托管（EdgeOne Pages、Cloudflare Pages、GitHub Pages、对象存储……）
 
@@ -78,7 +78,7 @@ pnpm theme:pack public/themes/parchment   # 把主题目录打成 zip，方便�
 
 | 目录 | 内容 |
 |---|---|
-| `src/logManager/` `src/utils/` `src/components/` | 日志解析、染色、导出与预览，沿用上游，尽量不改 |
+| `src/logManager/` `src/utils/` `src/components/` | 日志解析、染色、导出与预览 |
 | `src/workspace/` | 把上面这些组织起来：载入、编辑、预览、导出、实时日志 |
 | `src/live/` | 实时日志的连接（推送与拉取） |
 | `src/chat/` | 聊天视图 |
@@ -89,4 +89,4 @@ pnpm theme:pack public/themes/parchment   # 把主题目录打成 zip，方便�
 
 ## 许可
 
-MIT，保留上游的版权声明，见 [LICENSE](LICENSE)。
+MIT 见 [LICENSE](LICENSE)。
